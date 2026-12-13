@@ -69,10 +69,10 @@ function App() {
         {loading && <p className="feedback" role="status"><span className="spinner" aria-hidden="true" />{loadingMessage}</p>}
         {error && <p className="feedback error" role="alert">{error}</p>}
         {!loading && !error && !result && <p className="feedback empty">Your summary will appear here.</p>}
-        {result && <article aria-live="polite"><p className="eyebrow">02 / SUMMARY · {result.provider === 'horde' ? 'AI HORDE' : result.provider === 'gemini' ? 'GEMINI' : 'BROWSER MODEL'}</p><h2>{result.title || 'Page summary'}</h2><label className="summary-label" htmlFor="summary-text">Edit summary</label><textarea className="result-text" id="summary-text" rows={6} value={result.summary} onChange={event => setResult({ ...result, summary: event.target.value })} /><a href={result.source} target="_blank" rel="noopener noreferrer">Open source <span aria-hidden="true">↗</span></a>{result.truncated && <p className="caveat">This summary covers the beginning of a long page.</p>}</article>}
+        {result && <article aria-live="polite"><p className="eyebrow">02 / SUMMARY · {result.provider === 'groq' ? 'GROQ' : result.provider === 'horde' ? 'AI HORDE' : result.provider === 'gemini' ? 'GEMINI' : 'BROWSER MODEL'}</p><h2>{result.title || 'Page summary'}</h2><label className="summary-label" htmlFor="summary-text">Edit summary</label><textarea className="result-text" id="summary-text" rows={6} value={result.summary} onChange={event => setResult({ ...result, summary: event.target.value })} /><a href={result.source} target="_blank" rel="noopener noreferrer">Open source <span aria-hidden="true">↗</span></a>{result.truncated && <p className="caveat">This summary covers the beginning of a long page.</p>}</article>}
       </section>
     </section>
-    <footer>Summaries can miss details. Check the original for anything important. Public page text is sent to AI Horde by default.</footer>
+    <footer>Summaries can miss details. Check the original for anything important. Hosted AI providers receive the extracted text. Use public pages only.</footer>
   </main>;
 }
 
