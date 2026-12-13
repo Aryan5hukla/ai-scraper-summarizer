@@ -2,8 +2,9 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { AppError, parsePublicUrl, scrape } from './scrape.js';
 import { summarize } from './gemini.js';
+import { summarizeWithHorde } from './horde.js';
 
-export function createApp({ readPage = scrape, runModel = summarize } = {}) {
+export function createApp({ readPage = scrape, runModel = summarize, runHorde = summarizeWithHorde, provider = process.env.AI_PROVIDER || 'horde' } = {}) {
   const app = express();
   app.disable('x-powered-by');
   if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
@@ -18,12 +19,17 @@ export function createApp({ readPage = scrape, runModel = summarize } = {}) {
   app.post('/api/summarize', limit, express.json({ limit: '4kb' }), async (req, res) => {
     const url = parsePublicUrl(req.body?.url);
     const { title, text, truncated, source } = await readPage(url.href);
-    if (process.env.AI_PROVIDER === 'gemini') {
+    if (provider === 'gemini') {
       const summary = await runModel({ title, text });
       return res.json({ title, source, summary, truncated, provider: 'gemini' });
     }
     const excerpt = text.slice(0, 3500);
-    res.json({ title, source, text: excerpt, truncated: truncated || excerpt.length < text.length, provider: 'local' });
+    const clipped = truncated || excerpt.length < text.length;
+    if (provider === 'horde') {
+      const summary = await runHorde({ title, text: excerpt });
+      if (summary) return res.json({ title, source, summary, truncated: clipped, provider: 'horde' });
+    }
+    res.json({ title, source, text: excerpt, truncated: clipped, provider: 'local' });
   });
   app.use('/api', (_req, res) => res.status(404).json({ error: 'API endpoint not found.' }));
   app.use((err, _req, res, _next) => {
