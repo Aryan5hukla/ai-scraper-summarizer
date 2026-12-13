@@ -1,0 +1,35 @@
+import express from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { AppError, parsePublicUrl, scrape } from './scrape.js';
+import { summarize } from './gemini.js';
+
+export function createApp({ readPage = scrape, runModel = summarize } = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+  if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Content-Type-Options', 'nosniff');
+    next();
+  });
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+  const limit = rateLimit({ windowMs: 60_000, limit: 6, standardHeaders: 'draft-8', legacyHeaders: false,
+    message: { error: 'Too many requests. Try again in a minute.' } });
+  app.post('/api/summarize', limit, express.json({ limit: '4kb' }), async (req, res) => {
+    const url = parsePublicUrl(req.body?.url);
+    const { title, text, truncated, source } = await readPage(url.href);
+    const summary = await runModel({ title, text });
+    res.json({ title, source, summary, truncated });
+  });
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'API endpoint not found.' }));
+  app.use((err, _req, res, _next) => {
+    if (err instanceof AppError) return res.status(err.status).json({ error: err.message });
+    if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') {
+      return res.status(err.status).json({ error: 'Send a short JSON body with a url field.' });
+    }
+    res.status(500).json({ error: 'Could not complete the request. Try again.' });
+  });
+  return app;
+}
+
+export default createApp();
