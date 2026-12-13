@@ -21,7 +21,7 @@ For Groq, put `GROQ_API_KEY` in the root `.env` or set it as a sensitive environ
 
 ## Deploy on Vercel
 
-Import the repo into your Hobby project. Choose Express, Node.js 22 and the repo root. The repo sets `npm run build` and `public` as the output directory. Set `TRUST_PROXY=1` where the platform provides exactly one trusted proxy. The keyless deployment needs no AI credentials. To switch the deployed version to Gemini, add the provider and key as production environment variables and redeploy. A request to `/api/health` checks routing; a displayed summary from the sample checks the full path.
+Import the repo into your Hobby project. Choose Express, Node.js 22 and the repo root. The repo sets `npm run build`. Leave the Vercel Output Directory override unset so Express can find its server entrypoint; it serves the built frontend from `public/`. Set `TRUST_PROXY=1` where the platform provides exactly one trusted proxy. The keyless deployment needs no AI credentials. To switch the deployed version to Gemini, add the provider and key as production environment variables and redeploy. A request to `/api/health` checks routing; a displayed summary from the sample checks the full path.
 
 ## How it works
 
