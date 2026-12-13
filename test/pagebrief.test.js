@@ -54,7 +54,7 @@ test('Gemini request keeps the key server-side and sends cleaned text as data', 
 });
 
 test('HTTP endpoint returns JSON, handles malformed input and rate limits', async t => {
-  const app = createApp({ readPage: async source => ({ ...extractPage(article), source }), runModel: async () => 'A factual summary.' });
+  const app = createApp({ provider: 'local', readPage: async source => ({ ...extractPage(article), source }), runModel: async () => 'A factual summary.' });
   const server = app.listen(0, '127.0.0.1');
   t.after(() => server.close());
   await once(server, 'listening');
@@ -68,4 +68,18 @@ test('HTTP endpoint returns JSON, handles malformed input and rate limits', asyn
   assert.equal((await request(JSON.stringify({ url: 'https://localhost' }))).status, 400);
   for (let count = 0; count < 3; count++) assert.equal((await request('{}')).status, 400);
   assert.equal((await request('{}')).status, 429);
+});
+
+
+test('backend returns a hosted summary when present, or explicitly marks the browser fallback', async t => {
+  let calls = 0;
+  const app = createApp({ provider: 'horde',
+    readPage: async source => ({ ...extractPage(article), source }),
+    runHorde: async ({text}) => { assert.match(text, /Visible text/); return ++calls === 1 ? 'Summary from the hosted test double.' : null; },
+  });
+  const server = app.listen(0, '127.0.0.1'); t.after(() => server.close());
+  await once(server, 'listening');
+  const call = () => fetch(`http://127.0.0.1:${server.address().port}/api/summarize`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:'https://example.com/article'})}).then(r => r.json());
+  const remote = await call(); assert.equal(remote.provider, 'horde'); assert.equal(remote.summary, 'Summary from the hosted test double.'); assert.equal(remote.text, undefined);
+  const local = await call(); assert.equal(local.provider, 'local'); assert.match(local.text, /Visible text/); assert.equal(local.summary, undefined);
 });
