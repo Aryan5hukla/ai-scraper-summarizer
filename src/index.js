@@ -3,8 +3,9 @@ import { rateLimit } from 'express-rate-limit';
 import { AppError, parsePublicUrl, scrape } from './scrape.js';
 import { summarize } from './gemini.js';
 import { summarizeWithHorde } from './horde.js';
+import { summarizeWithGroq } from './groq.js';
 
-export function createApp({ readPage = scrape, runModel = summarize, runHorde = summarizeWithHorde, provider = process.env.AI_PROVIDER || 'horde' } = {}) {
+export function createApp({ readPage = scrape, runModel = summarize, runHorde = summarizeWithHorde, runGroq = summarizeWithGroq, provider = process.env.AI_PROVIDER || (process.env.GROQ_API_KEY ? 'groq' : 'horde') } = {}) {
   const app = express();
   app.disable('x-powered-by');
   if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
@@ -25,7 +26,11 @@ export function createApp({ readPage = scrape, runModel = summarize, runHorde = 
     }
     const excerpt = text.slice(0, 3500);
     const clipped = truncated || excerpt.length < text.length;
-    if (provider === 'horde') {
+    if (provider === 'groq') {
+      const summary = await runGroq({ title, text });
+      if (summary) return res.json({ title, source, summary, truncated, provider: 'groq' });
+    }
+    if (provider === 'horde' || provider === 'groq') {
       const summary = await runHorde({ title, text: excerpt });
       if (summary) return res.json({ title, source, summary, truncated: clipped, provider: 'horde' });
     }
