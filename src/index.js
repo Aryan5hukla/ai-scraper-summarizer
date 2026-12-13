@@ -14,6 +14,7 @@ export function createApp({ readPage = scrape, runModel = summarize, runHorde = 
     res.set('X-Content-Type-Options', 'nosniff');
     next();
   });
+  if (process.env.VERCEL === '1') app.get('/', (_req, res) => res.redirect(302, '/index.html'));
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   const limit = rateLimit({ windowMs: 60_000, limit: 6, standardHeaders: 'draft-8', legacyHeaders: false,
     message: { error: 'Too many requests. Try again in a minute.' } });
