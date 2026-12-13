@@ -30,11 +30,11 @@ function App() {
     try { target = new URL(value.trim()); } catch { setError('Enter a full URL beginning with https://.'); return; }
     if (target.protocol !== 'https:') { setError('Enter a full URL beginning with https://.'); return; }
     setLoading(true);
-    setLoadingMessage('Reading the page…');
+    setLoadingMessage('Reading the page and requesting a summary…');
     try {
       const response = await fetch('/api/summarize', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: target.href }), signal: AbortSignal.timeout(35_000),
+        body: JSON.stringify({ url: target.href }), signal: AbortSignal.timeout(45_000),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data || (!data.summary && !data.text)) throw new Error(data?.error || 'The server did not return readable text. Try again.');
@@ -69,10 +69,10 @@ function App() {
         {loading && <p className="feedback" role="status"><span className="spinner" aria-hidden="true" />{loadingMessage}</p>}
         {error && <p className="feedback error" role="alert">{error}</p>}
         {!loading && !error && !result && <p className="feedback empty">Your summary will appear here.</p>}
-        {result && <article aria-live="polite"><p className="eyebrow">02 / SUMMARY</p><h2>{result.title || 'Page summary'}</h2><label className="summary-label" htmlFor="summary-text">Edit summary</label><textarea className="result-text" id="summary-text" rows={6} value={result.summary} onChange={event => setResult({ ...result, summary: event.target.value })} /><a href={result.source} target="_blank" rel="noopener noreferrer">Open source <span aria-hidden="true">↗</span></a>{result.truncated && <p className="caveat">This summary covers the beginning of a long page.</p>}</article>}
+        {result && <article aria-live="polite"><p className="eyebrow">02 / SUMMARY · {result.provider === 'horde' ? 'AI HORDE' : result.provider === 'gemini' ? 'GEMINI' : 'BROWSER MODEL'}</p><h2>{result.title || 'Page summary'}</h2><label className="summary-label" htmlFor="summary-text">Edit summary</label><textarea className="result-text" id="summary-text" rows={6} value={result.summary} onChange={event => setResult({ ...result, summary: event.target.value })} /><a href={result.source} target="_blank" rel="noopener noreferrer">Open source <span aria-hidden="true">↗</span></a>{result.truncated && <p className="caveat">This summary covers the beginning of a long page.</p>}</article>}
       </section>
     </section>
-    <footer>Summaries can miss details. Check the original for anything important. The default model runs in your browser.</footer>
+    <footer>Summaries can miss details. Check the original for anything important. Public page text is sent to AI Horde by default.</footer>
   </main>;
 }
 
